@@ -1,0 +1,26 @@
+services:
+  file-watcher:
+    image: ${IMAGE_NAME:-smart-watcher:latest}
+    build:
+      context: ${BUILD_CONTEXT:-.}
+      dockerfile: ${DOCKERFILE_PATH:-Dockerfile}
+    container_name: ${CONTAINER_NAME:-file-watcher}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      INBOX_DIR: ${INBOX_DIR:-/app/inbox}
+      PROCESSED_DIR: ${PROCESSED_DIR:-/app/processed}
+      ERROR_DIR: ${ERROR_DIR:-/app/error}
+      DUPLICATES_DIR: ${DUPLICATES_DIR:-/app/duplicates}
+      DB_PATH: ${DB_PATH:-/app/db_data/telemetry.db}
+      MAX_WORKERS: ${MAX_WORKERS:-10}
+      POLL_INTERVAL: ${POLL_INTERVAL:-0.5}
+      MOVING_AVERAGE_WINDOW: ${MOVING_AVERAGE_WINDOW:-3}
+    volumes:
+      - ${APP_HOST_PATH:-./app}:${APP_CONTAINER_PATH:-/app/app}:ro
+      - ${REQUIREMENTS_HOST_PATH:-./requirements.txt}:${REQUIREMENTS_CONTAINER_PATH:-/app/requirements.txt}:ro
+      - ${INBOX_HOST_PATH:-./inbox}:${INBOX_CONTAINER_PATH:-/app/inbox}
+      - ${PROCESSED_HOST_PATH:-./processed}:${PROCESSED_CONTAINER_PATH:-/app/processed}
+      - ${ERROR_HOST_PATH:-./error}:${ERROR_CONTAINER_PATH:-/app/error}
+      - ${DUPLICATES_HOST_PATH:-./duplicates}:${DUPLICATES_CONTAINER_PATH:-/app/duplicates}
+      - ${DB_HOST_PATH:-./db_data}:${DB_CONTAINER_PATH:-/app/db_data}

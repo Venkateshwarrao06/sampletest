@@ -1,0 +1,55 @@
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Report: Current application
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1. App starts from app/main.py, reads env config, and initializes watcher + SQLite repository.
+2. Watcher scans inbox, waits for stable file size, hashes each JSON, and checks duplicates (session memory + DB hash index) in app/service.py and app/storage.py.
+3. Duplicate files move to duplicates; non-duplicates are queued for workers in app/service.py.
+4. Workers parse readings, compute analysis, move success files to processed, and move failures to error in app/service.py.
+5. Results are batch-inserted into SQLite (telemetry_summary) with backward compatibility for both 4-field and 5-field summary tuples in app/storage.py.
+6. Compose setup is generic/configurable via env vars in docker-compose.yml, and current verification is green: 12 tests passed.
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Report: Handle 10K Files/Minute
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+What this means
+- 10K files/minute = about 167 files/second.
+- Current local-folder + SQLite setup is good for small load, but not for this speed.
+
+What to do (simple plan)
+1. Replace SQLite with PostgreSQL.
+- This removes local DB bottlenecks.
+- Keep batch inserts for better write speed.
+
+2. Add a queue between file arrival and processing.
+- Use Kafka, RabbitMQ, or Azure Service Bus.
+- Queue protects the system during traffic spikes.
+
+3. Run multiple worker containers.
+- Workers pull from queue, process files, and save results.
+- Scale workers up/down based on queue backlog.
+
+4. Keep dedup by content hash in DB.
+- Store hash in DB with index/unique check.
+- If hash already exists, move file to duplicates.
+
+5. Add retry + dead-letter handling.
+- Retry temporary failures.
+- Send permanently bad files to error/DLQ for later review.
+
+6. Track basic metrics.
+- Files in/sec
+- Files processed/sec
+- Queue backlog
+- Error rate
+- Processing latency
+
+Quick rollout (practical)
+1. Phase 1: PostgreSQL + batch writes + metrics.
+2. Phase 2: Add queue + multi-worker scaling.
+3. Phase 3: Move file storage to object storage if needed.
+
+Expected result
+- System can scale toward 10K files/min reliably.
+- Better stability during bursts.
+- Easier monitoring and operations.
